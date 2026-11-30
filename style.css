@@ -1,0 +1,179 @@
+:root {
+      color-scheme: light;
+      font-family: Inter, "Segoe UI", sans-serif;
+      color: #17233c;
+      background: #f3f6fb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 48px 20px;
+      background:
+        radial-gradient(ellipse at 12% 0%, #e1ebff 0, transparent 36%),
+        #f3f6fb;
+    }
+
+    .app {
+      width: min(100%, 980px);
+      margin: 0 auto;
+    }
+
+    header { margin-bottom: 26px; }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 2.8rem);
+      letter-spacing: -0.045em;
+    }
+
+    .intro {
+      max-width: 650px;
+      margin: 10px 0 0;
+      color: #66748c;
+      line-height: 1.6;
+    }
+
+    .card {
+      overflow: hidden;
+      border: 1px solid #e1e7f0;
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 16px 45px #263e6810;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: minmax(190px, 1.7fr) repeat(3, minmax(105px, 0.8fr)) auto;
+      align-items: end;
+      gap: 14px;
+      padding: 22px;
+      border-bottom: 1px solid #e9edf4;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+      color: #59677e;
+      font-size: 0.79rem;
+      font-weight: 700;
+    }
+
+    input {
+      width: 100%;
+      height: 43px;
+      padding: 0 12px;
+      border: 1px solid #dce3ee;
+      border-radius: 9px;
+      outline: none;
+      background: #fbfcfe;
+      color: #17233c;
+      font: inherit;
+      transition: border-color 140ms, box-shadow 140ms;
+    }
+
+    input:focus {
+      border-color: #537af0;
+      box-shadow: 0 0 0 3px #537af01c;
+    }
+
+    button {
+      height: 43px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 9px;
+      background: #315ee9;
+      color: white;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 140ms, transform 140ms;
+    }
+
+    button:hover { background: #244ed1; }
+    button:active { transform: translateY(1px); }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: min(58vw, 470px);
+      min-height: 300px;
+      overflow: visible;
+      touch-action: pan-y;
+    }
+
+    .grid-line { stroke: #e9edf4; stroke-width: 1; }
+    .axis-line { stroke: #8996aa; stroke-width: 1.25; }
+    .tick-label { fill: #7c8799; font-size: 12px; }
+    .curve { fill: none; stroke: #315ee9; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .limit-guide { stroke: #ed6b50; stroke-width: 1.5; stroke-dasharray: 5 5; }
+    .limit-dot { fill: #ed6b50; stroke: #ed6b50; stroke-width: 3; }
+    .limit-dot.hole { fill: #fff; }
+    .cursor-line { stroke: #8290a6; stroke-width: 1; stroke-dasharray: 3 4; }
+    .cursor-dot { fill: #315ee9; stroke: #fff; stroke-width: 2; }
+
+    .tooltip {
+      position: absolute;
+      z-index: 2;
+      display: none;
+      min-width: 132px;
+      padding: 9px 11px;
+      border: 1px solid #e3e8f0;
+      border-radius: 9px;
+      background: #fff;
+      box-shadow: 0 5px 20px #1f31521a;
+      color: #263650;
+      font-size: 0.78rem;
+      line-height: 1.55;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .tooltip strong { color: #315ee9; }
+
+    .result-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 24px;
+      min-height: 64px;
+      padding: 14px 22px;
+      border-top: 1px solid #e9edf4;
+      color: #56657d;
+      font-size: 0.88rem;
+    }
+
+    .result {
+      color: #263650;
+      font-weight: 700;
+    }
+
+    .result .value { color: #315ee9; }
+    .legend { margin-left: auto; }
+    .legend-dot { color: #ed6b50; font-size: 1.15rem; vertical-align: -1px; }
+
+    .message {
+      min-height: 20px;
+      margin: 0;
+      padding: 0 22px 14px;
+      color: #b44536;
+      font-size: 0.83rem;
+    }
+
+    .help {
+      margin: 14px 2px 0;
+      color: #7a879b;
+      font-size: 0.90rem;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 760px) {
+      body { padding: 30px 14px; }
+      .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 18px; }
+      .controls .function-field { grid-column: 1 / -1; }
+      .controls button { width: 100%; }
+      .examples { padding: 12px 18px; }
+      .legend { margin-left: 0; }
+    }

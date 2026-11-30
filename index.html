@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4.5 Curve Sketching</title>
+  <link rel="preconnect" href="https://rsms.me/" />
+  <!-- This link is a CSS file that imports the Inter font from Google Fonts -->
+  <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header>
+        <h1>4.5 Curve Sketching</h1>
+        <p class="intro">
+            Enter a function and an x-value to explore its graph. 
+            Hover over the curve to read coordinates and see an estimated limit highlighted at your chosen x-value. 
+            A hollow circle marks the limit in the function.
+        </p>
+    </header>
+
+    <section class="card" aria-label="Interactive function graph">
+      <form class="controls" id="controls">
+        <div class="function-field">
+          <label for="function-input">Function f(x)</label>
+          <input id="function-input" value="x^2" autocomplete="off" spellcheck="false" aria-label="Function of x">
+        </div>
+        <div>
+          <label for="limit-input">Limit x-value</label>
+          <input id="limit-input" type="number" value="2" step="any">
+        </div>
+        <div>
+          <label for="min-input">x minimum</label>
+          <input id="min-input" type="number" value="-5" step="any">
+        </div>
+        <div>
+          <label for="max-input">x maximum</label>
+          <input id="max-input" type="number" value="5" step="any">
+        </div>
+        <button type="submit">Plot graph</button>
+      </form>
+
+      <div class="plot-wrap" id="plot-wrap">
+        <svg id="plot" viewBox="0 0 800 440" role="img" aria-label="Graph of the entered function">
+          <defs>
+            <clipPath id="plot-clip"><rect x="68" y="24" width="710" height="366"></rect></clipPath>
+          </defs>
+          <g id="grid"></g>
+          <g id="plot-content" clip-path="url(#plot-clip)">
+            <path id="curve" class="curve"></path>
+            <line id="limit-guide" class="limit-guide"></line>
+            <circle id="limit-dot" class="limit-dot" r="7"></circle>
+            <line id="cursor-line" class="cursor-line"></line>
+            <circle id="cursor-dot" class="cursor-dot" r="5"></circle>
+          </g>
+          <rect id="hover-area" x="68" y="24" width="710" height="366" fill="transparent"></rect>
+        </svg>
+        <div class="tooltip" id="tooltip" role="status"></div>
+      </div>
+
+      <div class="result-row">
+        <div class="result" id="result">f(2) = <span class="value">4</span></div>
+        <div class="legend"><span class="legend-dot">●</span> Limit point <span aria-hidden="true">(hollow circle = hole)</span></div>
+      </div>
+      <p class="message" id="message" role="alert"></p>
+    </section>
+
+    <p class="help">
+      <strong>
+        Copy= x, π, e, +, −, ×, ÷, power(^), and sin(), cos(), tan(), sqrt(), abs(), ln(), log() to use 
+      </strong>
+    </p>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
