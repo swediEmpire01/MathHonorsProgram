@@ -221,7 +221,8 @@
       font-size: 0.90rem;
       line-height: 1.6;
     }
-
+/* This is a media query that applies styles for screens with a maximum width of 760px.
+ It adjusts the padding of the body, changes the layout of all elements so that it can fit on smaller screens. */
     @media (max-width: 760px) {
       body { padding: 30px 14px; }
       .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 18px; }
