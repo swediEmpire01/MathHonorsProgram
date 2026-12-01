@@ -202,5 +202,51 @@
       if (text !== undefined) node.textContent = text;
       return node;
     }
-    draw();
+    // This function chooses a readable interval for axis labels, such as 1, 2, 5, or 10.
+    function niceStep(span) {
+      // Aims for about six intervals across the graph.
+      const rough = span / 6;
+      const power = Math.pow(10, Math.floor(Math.log10(rough)));
+      const fraction = rough / power;
+      return (fraction < 1.5 ? 1 : fraction < 3.5 ? 2 : fraction < 7.5 ? 5 : 10) * power;
+    }
+    //  This turns the inputted string values into a number with a precision of 5 significant digits
+    function format(value) {
+      if (Math.abs(value) < 1e-10) return "0";
+      return Number(value.toPrecision(5)).toString();
+    }
+    // This inspired by https://codepen.io/mahahahad/details/oNqBOBb
+    // This where the real math begins, so this function estimates a limit by calculating 
+    // the function close to x from both sides.
+    function estimateLimit(evaluate, x) {
+      const left = [];
+      const right = [];
+      // Tests smaller and smaller distances from x, from 10^-2 through 10^-6.
+      for (let exponent = 2; exponent <= 6; exponent += 1) {
+        const distance = Math.max(1, Math.abs(x)) * Math.pow(10, -exponent);
+        let leftValue;
+        let rightValue;
+        // Catch calculation errors, such as trying to evaluate outside the function domain.
+        try {
+          leftValue = evaluate(x - distance);
+          rightValue = evaluate(x + distance);
+        } catch (error) {
+          return null;
+        }
+        if (!Number.isFinite(leftValue) || !Number.isFinite(rightValue)) return null;
+        left.push(leftValue);
+        right.push(rightValue);
+      }
+      const lastLeft = left[left.length - 1];
+      const lastRight = right[right.length - 1];
+      const tolerance = 1e-3 * Math.max(1, Math.abs(lastLeft), Math.abs(lastRight));
+      if (Math.abs(lastLeft - lastRight) > tolerance) return null;
+      for (let i = left.length - 2; i < left.length; i += 1) {
+        if (Math.abs(left[i] - left[i - 1]) > tolerance ||
+            Math.abs(right[i] - right[i - 1]) > tolerance) return null;
+      }
+      return (lastLeft + lastRight) / 2;
+    }
+
+
 }());   
