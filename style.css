@@ -107,12 +107,57 @@
     .grid-line { stroke: #e9edf4; stroke-width: 1; }
     .axis-line { stroke: #8996aa; stroke-width: 1.25; }
     .tick-label { fill: #7c8799; font-size: 12px; }
-    .curve { fill: none; stroke: #315ee9; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-    .limit-guide { stroke: #ed6b50; stroke-width: 1.5; stroke-dasharray: 5 5; }
-    .limit-dot { fill: #ed6b50; stroke: #ed6b50; stroke-width: 3; }
+    .curve { 
+      fill: none; 
+      stroke: #315ee9; 
+      stroke-width: 3; 
+      stroke-linecap: round; 
+      stroke-linejoin: round; 
+    }
+    .sign-area { stroke: none; }
+    .positive-area { 
+      fill: #28a879; 
+      fill-opacity: 0.14; 
+    }
+    .negative-area { 
+      fill: #e56767; 
+      fill-opacity: 0.14; }
+    .feature-dot { stroke-width: 2; }
+    .feature-dot.extremum { 
+      fill: #fff; 
+      stroke: #8b4ed6; 
+    }
+    .feature-dot.inflection { 
+      fill: #fff; 
+      stroke: #e28732; 
+    }
+    .feature-label {
+      fill: #263650;
+      stroke: #fff;
+      stroke-width: 3px;
+      paint-order: stroke;
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+    }
+    .limit-guide { 
+      stroke: #ed6b50; 
+      stroke-width: 1.5; 
+      stroke-dasharray: 5 5; 
+    }
+    .limit-dot { 
+      fill: #ed6b50; 
+      stroke: #ed6b50; 
+      stroke-width: 3; }
     .limit-dot.hole { fill: #fff; }
-    .cursor-line { stroke: #8290a6; stroke-width: 1; stroke-dasharray: 3 4; }
-    .cursor-dot { fill: #315ee9; stroke: #fff; stroke-width: 2; }
+    .cursor-line { 
+      stroke: #8290a6; 
+      stroke-width: 1; 
+      stroke-dasharray: 3 4; }
+    .cursor-dot { 
+      fill: #315ee9; 
+      stroke: #fff; 
+      stroke-width: 2; }
 
     .tooltip {
       position: absolute;
@@ -152,7 +197,15 @@
 
     .result .value { color: #315ee9; }
     .legend { margin-left: auto; }
-    .legend-dot { color: #ed6b50; font-size: 1.15rem; vertical-align: -1px; }
+    .legend-dot { 
+      color: #ed6b50; 
+      font-size: 1.15rem; 
+      vertical-align: -1px; 
+    }
+    .max-key { color: #8b4ed6; }
+    .inflection-key { color: #e28732; }
+    .positive-key { color: #28a879; }
+    .negative-key { color: #e56767; }
 
     .message {
       min-height: 20px;

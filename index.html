@@ -48,7 +48,10 @@
           </defs>
           <g id="grid"></g>
           <g id="plot-content" clip-path="url(#plot-clip)">
+            <path id="positive-area" class="sign-area positive-area"></path>
+            <path id="negative-area" class="sign-area negative-area"></path>
             <path id="curve" class="curve"></path>
+            <g id="features"></g>
             <line id="limit-guide" class="limit-guide"></line>
             <circle id="limit-dot" class="limit-dot" r="7"></circle>
             <line id="cursor-line" class="cursor-line"></line>
@@ -61,7 +64,14 @@
 
       <div class="result-row">
         <div class="result" id="result">f(2) = <span class="value">4</span></div>
-        <div class="legend"><span class="legend-dot">●</span> Limit point <span aria-hidden="true">(hollow circle = hole)</span></div>
+        <div class="legend">
+          <span class="legend-dot">●</span> Limit point 
+          <span aria-hidden="true">(hollow circle = hole)</span> · 
+          <span class="max-key">●</span> Max/min · 
+          <span class="inflection-key">○</span> Inflection · 
+          <span class="positive-key">■</span> Positive · 
+          <span class="negative-key">■</span> Negative
+        </div>
       </div>
       <p class="message" id="message" role="alert"></p>
     </section>
