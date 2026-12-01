@@ -1,10 +1,18 @@
  (function () {
       "use strict";
-
+      // This is inspired by https://developers-dot-devsite-v2-prod.appspot.com/chart/interactive/docs/gallery/linechart
+      // This is the namespace for SVG elements from Google graph developers,
+      //  which is used to create and manipulate SVG elements on the page
       const svgNS = "http://www.w3.org/2000/svg";
       const svg = document.getElementById("plot");
       const grid = document.getElementById("grid");
       const curve = document.getElementById("curve");
+       // These SVG layers will add the shading for positive and 
+       // negative areas of the function, as well as the features like max/min points, 
+       // inflection points and limit points.;
+      const positiveArea = document.getElementById("positive-area");
+      const negativeArea = document.getElementById("negative-area");
+      const features = document.getElementById("features");
       const limitGuide = document.getElementById("limit-guide");
       const limitDot = document.getElementById("limit-dot");
       const cursorLine = document.getElementById("cursor-line");
@@ -35,12 +43,17 @@
         let index = 0;
         while (index < source.length) {
           const rest = source.slice(index);
-          const whitespace = /^\s+/.exec(rest); //this too
+          // Thischecks whether the next characters are spaces or tabs.
+          // exec() returns the matching text, or null if there is no match.
+          const whitespace = /^\s+/.exec(rest); 
           if (whitespace) {
             index += whitespace[0].length;
             continue;
           }
-          const number = /^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i.exec(rest); //wtf is this?
+          // This finds what type of number it is, including decimals like 2.5, .5, and scientific notation numbers like 1e3.
+          // basically, it checks if the input string contains a number and if it does, 
+          // it adds it to the tokens array as a number token with its value converted to a Number type.
+          const number = /^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i.exec(rest);
           if (number) {
             tokens.push({ type: "number", value: Number(number[0]) });
             index += number[0].length;
@@ -181,6 +194,13 @@
         if (current().type !== "end") throw new Error("Check the expression near '" + current().value + "'.");
         return evaluate;
     }
-    
+    //  This function creates an SVG element with the specified name, attributes
+    //  and optional text content.
+    function element(name, attributes, text) {
+      const node = document.createElementNS(svgNS, name);
+      Object.keys(attributes).forEach(function (key) { node.setAttribute(key, attributes[key]); });
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
     draw();
 }());   
