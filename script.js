@@ -278,6 +278,129 @@
       }
     }
 
+      function showAxes(xMin, xMax, yMin, yMax) {
+        while (grid.firstChild) grid.removeChild(grid.firstChild);
+        const xStep = niceStep(xMax - xMin);
+        const yStep = niceStep(yMax - yMin);
+        const xStart = Math.ceil(xMin / xStep) * xStep;
+        const yStart = Math.ceil(yMin / yStep) * yStep;
+        for (let x = xStart; x <= xMax; x += xStep) {
+          const px = plot.left + (x - xMin) / (xMax - xMin) * plot.width;
+          grid.appendChild(element("line", { x1: px, y1: plot.top, x2: px, y2: plot.top + plot.height, class: "grid-line" }));
+          grid.appendChild(element("text", { x: px, y: plot.top + plot.height + 22, "text-anchor": "middle", class: "tick-label" }, format(x)));
+        }
+        for (let y = yStart; y <= yMax; y += yStep) {
+          const py = plot.top + (yMax - y) / (yMax - yMin) * plot.height;
+          grid.appendChild(element("line", { x1: plot.left, y1: py, x2: plot.left + plot.width, y2: py, class: "grid-line" }));
+          grid.appendChild(element("text", { x: plot.left - 10, y: py + 4, "text-anchor": "end", class: "tick-label" }, format(y)));
+        }
+        if (xMin <= 0 && xMax >= 0) {
+          const x = plot.left + (0 - xMin) / (xMax - xMin) * plot.width;
+          grid.appendChild(element("line", { x1: x, y1: plot.top, x2: x, y2: plot.top + plot.height, class: "axis-line" }));
+        }
+        if (yMin <= 0 && yMax >= 0) {
+          const y = plot.top + (yMax - 0) / (yMax - yMin) * plot.height;
+          grid.appendChild(element("line", { x1: plot.left, y1: y, x2: plot.left + plot.width, y2: y, class: "axis-line" }));
+        }
+      }
+
+      function draw() {
+        message.textContent = "";
+        tooltip.style.display = "none";
+        cursorLine.setAttribute("visibility", "hidden");
+        cursorDot.setAttribute("visibility", "hidden");
+        limitGuide.setAttribute("visibility", "hidden");
+        limitDot.setAttribute("visibility", "hidden");
+        try {
+          const evaluate = parse(inputs.expression.value);
+          const xMin = Number(inputs.min.value);
+          const xMax = Number(inputs.max.value);
+          const limitX = Number(inputs.limit.value);
+          if (!Number.isFinite(xMin) || !Number.isFinite(xMax) || xMin >= xMax) {
+            throw new Error("Enter a valid x-range where the minimum is less than the maximum.");
+          }
+          if (!Number.isFinite(limitX)) throw new Error("Enter a valid x-value for the limit.");
+
+          const samples = [];
+          const count = 900;
+          const values = [];
+          for (let i = 0; i <= count; i += 1) {
+            const x = xMin + (xMax - xMin) * i / count;
+            let y;
+            try { y = evaluate(x); } catch (error) { y = NaN; }
+            samples.push({ x: x, y: y });
+            if (Number.isFinite(y) && Math.abs(y) < 1e6) values.push(y);
+          }
+          if (!values.length) throw new Error("This function has no finite values in the selected x-range.");
+          values.sort(function (a, b) { return a - b; });
+          const low = values[Math.floor((values.length - 1) * 0.03)];
+          const high = values[Math.ceil((values.length - 1) * 0.97)];
+          const padding = (high - low) * 0.12 || Math.max(Math.abs(low) * 0.12, 1);
+          const yMin = low - padding;
+          const yMax = high + padding;
+          activeFunction = evaluate;
+          activeRange = { xMin: xMin, xMax: xMax, yMin: yMin, yMax: yMax };
+          showAxes(xMin, xMax, yMin, yMax);
+
+          let path = "";
+          let drawing = false;
+          let previousY = null;
+          samples.forEach(function (point) {
+            if (!Number.isFinite(point.y) || Math.abs(point.y) >= 1e6) {
+              drawing = false;
+              previousY = null;
+              return;
+            }
+            const px = plot.left + (point.x - xMin) / (xMax - xMin) * plot.width;
+            const py = plot.top + (yMax - point.y) / (yMax - yMin) * plot.height;
+            if (!drawing || (previousY !== null && Math.abs(py - previousY) > plot.height * 0.8)) {
+              path += "M" + px + "," + py;
+            } else {
+              path += "L" + px + "," + py;
+            }
+            drawing = true;
+            previousY = py;
+          });
+          curve.setAttribute("d", path);
+
+          const limitValue = estimateLimit(evaluate, limitX);
+          const functionValue = evaluate(limitX);
+          if (limitX >= xMin && limitX <= xMax) {
+            const px = plot.left + (limitX - xMin) / (xMax - xMin) * plot.width;
+            limitGuide.setAttribute("x1", px);
+            limitGuide.setAttribute("x2", px);
+            limitGuide.setAttribute("y1", plot.top);
+            limitGuide.setAttribute("y2", plot.top + plot.height);
+            limitGuide.setAttribute("visibility", "visible");
+            if (limitValue !== null && limitValue >= yMin && limitValue <= yMax) {
+              const py = plot.top + (yMax - limitValue) / (yMax - yMin) * plot.height;
+              limitDot.setAttribute("cx", px);
+              limitDot.setAttribute("cy", py);
+              limitDot.classList.toggle("hole", !Number.isFinite(functionValue) ||
+                Math.abs(functionValue - limitValue) > 1e-5 * Math.max(1, Math.abs(limitValue)));
+              limitDot.setAttribute("visibility", "visible");
+            }
+          }
+          if (limitValue !== null) {
+            result.innerHTML = "lim<sub>x→" + format(limitX) + "</sub> f(x) ≈ <span class=\"value\">" + format(limitValue) + "</span>";
+          } else if (Number.isFinite(functionValue)) {
+            result.innerHTML = "lim<sub>x→" + format(limitX) + "</sub> f(x) does not exist; f(" +
+              format(limitX) + ") = <span class=\"value\">" + format(functionValue) + "</span>";
+          } else {
+            result.innerHTML = "lim<sub>x→" + format(limitX) + "</sub> f(x) does not exist";
+          }
+          if (limitX < xMin || limitX > xMax) {
+            message.textContent = "The limit x-value is outside the displayed x-range.";
+          }
+        } catch (error) {
+          activeFunction = null;
+          activeRange = null;
+          curve.setAttribute("d", "");
+          result.textContent = "Enter a function and limit to plot.";
+          message.textContent = error.message;
+        }
+      }
+
       document.getElementById("controls").addEventListener("submit", function (event) {
         event.preventDefault();
         draw();
