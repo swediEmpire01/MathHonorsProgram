@@ -251,33 +251,7 @@
     // https://spotmind.app/kit/util/chart-axis
     // This function draws the axes and grid lines on the graph based 
     // on the inputed minimum and maximum values for x and y.
-
-    function showAxes(xMin, xMax, yMin, yMax) {
-      while (grid.firstChild) grid.removeChild(grid.firstChild);
-      const xStep = niceStep(xMax - xMin);
-      const yStep = niceStep(yMax - yMin);
-      const xStart = Math.ceil(xMin / xStep) * xStep;
-      const yStart = Math.ceil(yMin / yStep) * yStep;
-      for (let x = xStart; x <= xMax; x += xStep) {
-        const px = plot.left + (x - xMin) / (xMax - xMin) * plot.width;
-        grid.appendChild(element("line", { x1: px, y1: plot.top, x2: px, y2: plot.top + plot.height, class: "grid-line" }));
-        grid.appendChild(element("text", { x: px, y: plot.top + plot.height + 22, "text-anchor": "middle", class: "tick-label" }, format(x)));
-      }
-      for (let y = yStart; y <= yMax; y += yStep) {
-        const py = plot.top + (yMax - y) / (yMax - yMin) * plot.height;
-        grid.appendChild(element("line", { x1: plot.left, y1: py, x2: plot.left + plot.width, y2: py, class: "grid-line" }));
-        grid.appendChild(element("text", { x: plot.left - 10, y: py + 4, "text-anchor": "end", class: "tick-label" }, format(y)));
-      }
-      if (xMin <= 0 && xMax >= 0) {
-        const x = plot.left + (0 - xMin) / (xMax - xMin) * plot.width;
-        grid.appendChild(element("line", { x1: x, y1: plot.top, x2: x, y2: plot.top + plot.height, class: "axis-line" }));
-      }
-      if (yMin <= 0 && yMax >= 0) {
-        const y = plot.top + (yMax - 0) / (yMax - yMin) * plot.height;
-        grid.appendChild(element("line", { x1: plot.left, y1: y, x2: plot.left + plot.width, y2: y, class: "axis-line" }));
-      }
-    }
-
+    
       function showAxes(xMin, xMax, yMin, yMax) {
         while (grid.firstChild) grid.removeChild(grid.firstChild);
         const xStep = niceStep(xMax - xMin);
