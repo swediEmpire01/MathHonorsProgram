@@ -39,7 +39,7 @@
     .card {
       overflow: hidden;
       border: 1px solid #e1e7f0;
-      border-radius: 18px;
+      border-radius: 9px;
       background: #fff;
       box-shadow: 0 16px 45px #263e6810;
     }
@@ -193,6 +193,7 @@
     .result {
       color: #263650;
       font-weight: 700;
+      font-size: 1.2em;
     }
 
     .result .value { color: #315ee9; }
