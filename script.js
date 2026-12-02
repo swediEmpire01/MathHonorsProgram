@@ -247,6 +247,87 @@
       }
       return (lastLeft + lastRight) / 2;
     }
+    // This inspired by https://developer.mozilla.org/en-US/docs/Web/SVG
+    // https://spotmind.app/kit/util/chart-axis
+    // This function draws the axes and grid lines on the graph based 
+    // on the inputed minimum and maximum values for x and y.
 
+    function showAxes(xMin, xMax, yMin, yMax) {
+      while (grid.firstChild) grid.removeChild(grid.firstChild);
+      const xStep = niceStep(xMax - xMin);
+      const yStep = niceStep(yMax - yMin);
+      const xStart = Math.ceil(xMin / xStep) * xStep;
+      const yStart = Math.ceil(yMin / yStep) * yStep;
+      for (let x = xStart; x <= xMax; x += xStep) {
+        const px = plot.left + (x - xMin) / (xMax - xMin) * plot.width;
+        grid.appendChild(element("line", { x1: px, y1: plot.top, x2: px, y2: plot.top + plot.height, class: "grid-line" }));
+        grid.appendChild(element("text", { x: px, y: plot.top + plot.height + 22, "text-anchor": "middle", class: "tick-label" }, format(x)));
+      }
+      for (let y = yStart; y <= yMax; y += yStep) {
+        const py = plot.top + (yMax - y) / (yMax - yMin) * plot.height;
+        grid.appendChild(element("line", { x1: plot.left, y1: py, x2: plot.left + plot.width, y2: py, class: "grid-line" }));
+        grid.appendChild(element("text", { x: plot.left - 10, y: py + 4, "text-anchor": "end", class: "tick-label" }, format(y)));
+      }
+      if (xMin <= 0 && xMax >= 0) {
+        const x = plot.left + (0 - xMin) / (xMax - xMin) * plot.width;
+        grid.appendChild(element("line", { x1: x, y1: plot.top, x2: x, y2: plot.top + plot.height, class: "axis-line" }));
+      }
+      if (yMin <= 0 && yMax >= 0) {
+        const y = plot.top + (yMax - 0) / (yMax - yMin) * plot.height;
+        grid.appendChild(element("line", { x1: plot.left, y1: y, x2: plot.left + plot.width, y2: y, class: "axis-line" }));
+      }
+    }
 
+      document.getElementById("controls").addEventListener("submit", function (event) {
+        event.preventDefault();
+        draw();
+      });
+
+      document.querySelectorAll(".examples button").forEach(function (button) {
+        button.addEventListener("click", function () {
+          inputs.expression.value = button.dataset.function;
+          inputs.limit.value = button.dataset.limit;
+          draw();
+        });
+      });
+
+      hoverArea.addEventListener("pointermove", function (event) {
+        if (!activeFunction || !activeRange) return;
+        const bounds = svg.getBoundingClientRect();
+        const svgX = (event.clientX - bounds.left) / bounds.width * 800;
+        const fraction = (svgX - plot.left) / plot.width;
+        if (fraction < 0 || fraction > 1) return;
+        const x = activeRange.xMin + fraction * (activeRange.xMax - activeRange.xMin);
+        let y;
+        try { y = activeFunction(x); } catch (error) { y = NaN; }
+        if (!Number.isFinite(y)) {
+          tooltip.style.display = "none";
+          cursorLine.setAttribute("visibility", "hidden");
+          cursorDot.setAttribute("visibility", "hidden");
+          return;
+        }
+        const px = plot.left + fraction * plot.width;
+        const py = plot.top + (activeRange.yMax - y) / (activeRange.yMax - activeRange.yMin) * plot.height;
+        cursorLine.setAttribute("x1", px);
+        cursorLine.setAttribute("x2", px);
+        cursorLine.setAttribute("y1", plot.top);
+        cursorLine.setAttribute("y2", plot.top + plot.height);
+        cursorLine.setAttribute("visibility", "visible");
+        cursorDot.setAttribute("cx", px);
+        cursorDot.setAttribute("cy", py);
+        cursorDot.setAttribute("visibility", "visible");
+        tooltip.innerHTML = "<strong>x</strong> = " + format(x) + "<br><strong>f(x)</strong> = " + format(y);
+        tooltip.style.display = "block";
+        const wrapper = plotWrap.getBoundingClientRect();
+        tooltip.style.left = Math.min(Math.max(event.clientX - wrapper.left + 12, 8), wrapper.width - 150) + "px";
+        tooltip.style.top = Math.max(event.clientY - wrapper.top - 52, 4) + "px";
+      });
+
+      hoverArea.addEventListener("pointerleave", function () {
+        tooltip.style.display = "none";
+        cursorLine.setAttribute("visibility", "hidden");
+        cursorDot.setAttribute("visibility", "hidden");
+      });
+      
+      draw();
 }());   
