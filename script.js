@@ -251,32 +251,191 @@
     // https://spotmind.app/kit/util/chart-axis
     // This function draws the axes and grid lines on the graph based 
     // on the inputed minimum and maximum values for x and y.
-    
-      function showAxes(xMin, xMax, yMin, yMax) {
-        while (grid.firstChild) grid.removeChild(grid.firstChild);
-        const xStep = niceStep(xMax - xMin);
-        const yStep = niceStep(yMax - yMin);
-        const xStart = Math.ceil(xMin / xStep) * xStep;
-        const yStart = Math.ceil(yMin / yStep) * yStep;
-        for (let x = xStart; x <= xMax; x += xStep) {
-          const px = plot.left + (x - xMin) / (xMax - xMin) * plot.width;
-          grid.appendChild(element("line", { x1: px, y1: plot.top, x2: px, y2: plot.top + plot.height, class: "grid-line" }));
-          grid.appendChild(element("text", { x: px, y: plot.top + plot.height + 22, "text-anchor": "middle", class: "tick-label" }, format(x)));
+
+
+    function showAxes(xMin, xMax, yMin, yMax) {
+      while (grid.firstChild) grid.removeChild(grid.firstChild);
+      const xStep = niceStep(xMax - xMin);
+      const yStep = niceStep(yMax - yMin);
+      const xStart = Math.ceil(xMin / xStep) * xStep;
+      const yStart = Math.ceil(yMin / yStep) * yStep;
+      for (let x = xStart; x <= xMax; x += xStep) {
+        const px = plot.left + (x - xMin) / (xMax - xMin) * plot.width;
+        grid.appendChild(element("line", { x1: px, y1: plot.top, x2: px, y2: plot.top + plot.height, class: "grid-line" }));
+        grid.appendChild(element("text", { x: px, y: plot.top + plot.height + 22, "text-anchor": "middle", class: "tick-label" }, format(x)));
+      }
+      for (let y = yStart; y <= yMax; y += yStep) {
+        const py = plot.top + (yMax - y) / (yMax - yMin) * plot.height;
+        grid.appendChild(element("line", { x1: plot.left, y1: py, x2: plot.left + plot.width, y2: py, class: "grid-line" }));
+        grid.appendChild(element("text", { x: plot.left - 10, y: py + 4, "text-anchor": "end", class: "tick-label" }, format(y)));
+      }
+      if (xMin <= 0 && xMax >= 0) {
+        const x = plot.left + (0 - xMin) / (xMax - xMin) * plot.width;
+        grid.appendChild(element("line", { x1: x, y1: plot.top, x2: x, y2: plot.top + plot.height, class: "axis-line" }));
+      }
+      if (yMin <= 0 && yMax >= 0) {
+        const y = plot.top + (yMax - 0) / (yMax - yMin) * plot.height;
+        grid.appendChild(element("line", { x1: plot.left, y1: y, x2: plot.left + plot.width, y2: y, class: "axis-line" }));
+      }
+    }
+
+    // This is where the main work begins. It finds maximums and minimums
+    // by comparing neighboring y-values from left to right until it detects
+    // a change in direction. It then estimates the exact turning point.
+    // For inflection points, it compares the curvature between neighboring
+    // points. When the curvature changes sign, it estimates an inflection point.
+    function findFeatures(samples, evaluate, yMin, yMax) {
+        const found = [];
+        const step = samples[1].x - samples[0].x;
+        const ySpan = yMax - yMin;
+        const maxJump = ySpan * 0.8;
+        const curvatureFloor = Math.max(1e-14, ySpan * 1e-10);
+
+        function isUsable(point) {
+          return Number.isFinite(point.y) && Math.abs(point.y) < 1e6 &&
+            point.y >= yMin && point.y <= yMax;
         }
-        for (let y = yStart; y <= yMax; y += yStep) {
-          const py = plot.top + (yMax - y) / (yMax - yMin) * plot.height;
-          grid.appendChild(element("line", { x1: plot.left, y1: py, x2: plot.left + plot.width, y2: py, class: "grid-line" }));
-          grid.appendChild(element("text", { x: plot.left - 10, y: py + 4, "text-anchor": "end", class: "tick-label" }, format(y)));
+
+        function addFeature(type, x) {
+          const y = evaluate(x);
+          if (!Number.isFinite(y) || y < yMin || y > yMax) return;
+          const separation = (type === "inflection" ? 0.012 : 0.008) *
+            (samples[samples.length - 1].x - samples[0].x);
+          if (found.some(function (point) {
+            return point.type === type && Math.abs(point.x - x) < separation;
+          })) return;
+          found.push({ type: type, x: x, y: y });
         }
-        if (xMin <= 0 && xMax >= 0) {
-          const x = plot.left + (0 - xMin) / (xMax - xMin) * plot.width;
-          grid.appendChild(element("line", { x1: x, y1: plot.top, x2: x, y2: plot.top + plot.height, class: "axis-line" }));
+
+        for (let i = 1; i < samples.length - 1; i += 1) {
+          const before = samples[i - 1];
+          const middle = samples[i];
+          const after = samples[i + 1];
+          if (!isUsable(before) || !isUsable(middle) || !isUsable(after) ||
+              Math.abs(middle.y - before.y) > maxJump ||
+              Math.abs(after.y - middle.y) > maxJump) continue;
+
+          const leftSlope = middle.y - before.y;
+          const rightSlope = after.y - middle.y;
+          if (leftSlope * rightSlope < 0) {
+            const denominator = before.y - 2 * middle.y + after.y;
+            const offset = denominator ? 0.5 * (before.y - after.y) / denominator : 0;
+            const x = middle.x + Math.max(-1, Math.min(1, offset)) * step;
+            addFeature(leftSlope > 0 ? "maximum" : "minimum", x);
+          }
         }
-        if (yMin <= 0 && yMax >= 0) {
-          const y = plot.top + (yMax - 0) / (yMax - yMin) * plot.height;
-          grid.appendChild(element("line", { x1: plot.left, y1: y, x2: plot.left + plot.width, y2: y, class: "axis-line" }));
+
+        let previousCurvature = null;
+        for (let i = 1; i < samples.length - 1; i += 1) {
+          const before = samples[i - 1];
+          const middle = samples[i];
+          const after = samples[i + 1];
+          if (!isUsable(before) || !isUsable(middle) || !isUsable(after) ||
+              Math.abs(middle.y - before.y) > maxJump ||
+              Math.abs(after.y - middle.y) > maxJump) {
+            previousCurvature = null;
+            continue;
+          }
+
+          const curvature = before.y - 2 * middle.y + after.y;
+          if (Math.abs(curvature) <= curvatureFloor) continue;
+          if (previousCurvature && previousCurvature.value * curvature < 0) {
+            const fraction = Math.abs(previousCurvature.value) /
+              (Math.abs(previousCurvature.value) + Math.abs(curvature));
+            const x = previousCurvature.x + fraction * (middle.x - previousCurvature.x);
+            addFeature("inflection", x);
+          }
+          previousCurvature = { value: curvature, x: middle.x };
+        }
+
+        return found;
+    }
+    // Inspired by https://developer.mozilla.org/en-US/docs/Web/SVG/Guides/Scripting 
+    // and https://stackoverflow.com/questions/5378559/including-javascript-in-svg
+    // This function  uses extremas from the findFeatures function to get positive and negative areas get separate shading.
+    // and tha converts mathematical coordinates into SVG pixel positions.
+    // Detecting where a curve crosses the x-axis so positive and negative areas get separate shading.
+    function drawSignAreas(samples, xMin, xMax, yMin, yMax) {
+      const xToPixel = function (x) {
+        return plot.left + (x - xMin) / (xMax - xMin) * plot.width;
+      };
+      const yToPixel = function (y) {
+        return plot.top + (yMax - y) / (yMax - yMin) * plot.height;
+      };
+      const baseline = yToPixel(Math.max(yMin, Math.min(yMax, 0)));
+      const positiveParts = [];
+      const negativeParts = [];
+      const maxJump = (yMax - yMin) * 0.8;
+
+      function addPiece(start, end, sign) {
+        if (!sign) return;
+        const x1 = xToPixel(start.x);
+        const x2 = xToPixel(end.x);
+        const y1 = yToPixel(start.y);
+        const y2 = yToPixel(end.y);
+        const path = "M" + x1 + "," + baseline + "L" + x1 + "," + y1 +
+          "L" + x2 + "," + y2 + "L" + x2 + "," + baseline + "Z";
+        (sign > 0 ? positiveParts : negativeParts).push(path);
+      }
+
+      for (let i = 1; i < samples.length; i += 1) {
+        const first = samples[i - 1];
+        const second = samples[i];
+        if (!Number.isFinite(first.y) || !Number.isFinite(second.y) ||
+            Math.abs(first.y) >= 1e6 || Math.abs(second.y) >= 1e6 ||
+            Math.abs(second.y - first.y) > maxJump) continue;
+
+        if (first.y * second.y < 0) {
+          const fraction = first.y / (first.y - second.y);
+          const crossing = {
+            x: first.x + fraction * (second.x - first.x),
+            y: 0
+          };
+          addPiece(first, crossing, first.y);
+          addPiece(crossing, second, second.y);
+        } else {
+          addPiece(first, second, first.y + second.y);
         }
       }
+
+      positiveArea.setAttribute("d", positiveParts.join(""));
+      negativeArea.setAttribute("d", negativeParts.join(""));
+    }
+
+    // This is what now takes the drawSignAreas values and displays them on the graph
+    function drawFeatures(points, xMin, xMax, yMin, yMax) {
+      while (features.firstChild) features.removeChild(features.firstChild);
+      points.forEach(function (point) {
+        const px = plot.left + (point.x - xMin) / (xMax - xMin) * plot.width;
+        const py = plot.top + (yMax - point.y) / (yMax - yMin) * plot.height;
+        const isInflection = point.type === "inflection";
+        const label = isInflection ? "Inflection" :
+          point.type === "maximum" ? "Maximum" : "Minimum";
+        let labelX = px + 9;
+        let anchor = "start";
+        if (labelX > plot.left + plot.width - 130) {
+          labelX = px - 9;
+          anchor = "end";
+        }
+        const labelY = py < plot.top + 20 ? py + 18 : py - 8;
+        const marker = element("g", { "aria-label": label + " at (" +
+          format(point.x) + ", " + format(point.y) + ")" });
+        marker.appendChild(element("circle", {
+          cx: px,
+          cy: py,
+          r: 5,
+          class: "feature-dot " + (isInflection ? "inflection" : "extremum")
+        }));
+        marker.appendChild(element("text", {
+          x: labelX,
+          y: labelY,
+          "text-anchor": anchor,
+          class: "feature-label"
+        }, label + " (" + format(point.x) + ", " + format(point.y) + ")"));
+        features.appendChild(marker);
+      });
+    }
+    
 
       function draw() {
         message.textContent = "";
