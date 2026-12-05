@@ -436,10 +436,14 @@
       });
     }
     
-
+    // Now this what brings it together, It combines all functions to calculate points and display the graph
       function draw() {
         message.textContent = "";
         tooltip.style.display = "none";
+        // Clear the original sketching layers before redrawing or reporting invalid input.
+        positiveArea.setAttribute("d", "");
+        negativeArea.setAttribute("d", "");
+        while (features.firstChild) features.removeChild(features.firstChild);
         cursorLine.setAttribute("visibility", "hidden");
         cursorDot.setAttribute("visibility", "hidden");
         limitGuide.setAttribute("visibility", "hidden");
@@ -495,6 +499,9 @@
             previousY = py;
           });
           curve.setAttribute("d", path);
+          // Use the original helpers above to shade signs and label calculus points.
+          drawSignAreas(samples, xMin, xMax, yMin, yMax);
+          drawFeatures(findFeatures(samples, evaluate, yMin, yMax), xMin, xMax, yMin, yMax);
 
           const limitValue = estimateLimit(evaluate, limitX);
           const functionValue = evaluate(limitX);
@@ -529,22 +536,19 @@
           activeFunction = null;
           activeRange = null;
           curve.setAttribute("d", "");
+          // Clears the sketching layers if this plot cannot be evaluated.
+          positiveArea.setAttribute("d", "");
+          negativeArea.setAttribute("d", "");
+          while (features.firstChild) features.removeChild(features.firstChild);
           result.textContent = "Enter a function and limit to plot.";
           message.textContent = error.message;
         }
       }
 
+
       document.getElementById("controls").addEventListener("submit", function (event) {
         event.preventDefault();
         draw();
-      });
-
-      document.querySelectorAll(".examples button").forEach(function (button) {
-        button.addEventListener("click", function () {
-          inputs.expression.value = button.dataset.function;
-          inputs.limit.value = button.dataset.limit;
-          draw();
-        });
       });
 
       hoverArea.addEventListener("pointermove", function (event) {
@@ -584,6 +588,6 @@
         cursorLine.setAttribute("visibility", "hidden");
         cursorDot.setAttribute("visibility", "hidden");
       });
-      
+
       draw();
 }());   
